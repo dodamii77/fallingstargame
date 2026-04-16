@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>별똥별 잡기 게임</title>
+  <style>
+    :root {
+      --bg1: #0f1235;
+      --bg2: #1e215a;
+      --panel: rgba(255,255,255,0.12);
+      --panel-border: rgba(255,255,255,0.25);
+      --text: #ffffff;
+      --yellow: #ffd95e;
+      --pink: #ff8dc7;
+      --mint: #8ff7d3;
+      --shadow: rgba(14, 16, 40, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Courier New", monospace;
+      image-rendering: pixelated;
+      background: linear-gradient(to bottom, var(--bg1), var(--bg2));
+      color: var(--text);
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.9) 0 1px, transparent 2px),
+        radial-gradient(circle at 80% 15%, rgba(255,255,255,0.7) 0 1px, transparent 2px),
+        radial-gradient(circle at 25% 70%, rgba(255,255,255,0.75) 0 1px, transparent 2px),
+        radial-gradient(circle at 70% 60%, rgba(255,255,255,0.85) 0 1px, transparent 2px),
+        radial-gradient(circle at 45% 35%, rgba(255,255,255,0.65) 0 1px, transparent 2px);
+      background-size: 240px 240px;
+      opacity: 0.5;
+    }
+
+    body::after {
+      background:
+        linear-gradient(to top, rgba(255, 180, 220, 0.08), transparent 35%),
+        linear-gradient(to bottom, transparent 70%, rgba(255,255,255,0.05));
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .hud {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      z-index: 20;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .panel {
+      min-width: 120px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 3px solid var(--panel-border);
+      border-radius: 0;
+      box-shadow: 0 6px 0 var(--shadow);
+      text-align: center;
+      backdrop-filter: blur(3px);
+    }
+
+    .label {
+      font-size: 12px;
+      opacity: 0.9;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .value {
+      font-size: 22px;
+      font-weight: bold;
+      line-height: 1;
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.18);
+    }
+
+    #wishText {
+      position: absolute;
+      left: 50%;
+      top: 22%;
+      transform: translate(-50%, -50%) scale(0.7);
+      font-size: clamp(18px, 3vw, 30px);
+      font-weight: bold;
+      color: var(--pink);
+      text-shadow:
+        3px 3px 0 rgba(0,0,0,0.22),
+        0 0 14px rgba(255, 141, 199, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    #wishText.show {
+      animation: popWish 0.9s ease-out forwards;
+    }
+
+    @keyframes popWish {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+      25% { opacity: 1; transform: translate(-50%, -58%) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -68%) scale(1); }
+    }
+
+    .star {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) rotate(0deg);
+      filter: drop-shadow(0 0 8px rgba(255, 235, 140, 0.5));
+      animation: twinkle 0.45s steps(2) infinite alternate;
+    }
+
+    .star::before {
+      content: "";
+      position: absolute;
+      left: -26px;
+      top: 12px;
+      width: 26px;
+      height: 4px;
+      background: linear-gradient(to left, rgba(255,255,255,0.95), rgba(255,255,255,0));
+      box-shadow:
+        0 0 0 2px rgba(255,255,255,0.08),
+        0 0 10px rgba(255,255,255,0.2);
+    }
+
+    .star-shape {
+      position: absolute;
+      inset: 0;
+      background: var(--yellow);
+      clip-path: polygon(
+        50% 0%, 61% 36%, 100% 36%, 68% 57%,
+        80% 100%, 50% 73%, 20% 100%, 32% 57%,
+        0% 36%, 39% 36%
+      );
+      box-shadow:
+        inset -4px -4px 0 rgba(255, 183, 59, 0.7),
+        inset 4px 4px 0 rgba(255, 247, 190, 0.85);
+      border: 2px solid rgba(255,255,255,0.25);
+    }
+
+    .hit {
+      animation: burst 0.25s steps(2) forwards;
+    }
+
+    @keyframes twinkle {
+      from { transform: translate(-50%, -50%) scale(1); }
+      to { transform: translate(-50%, -50%) scale(1.08); }
+    }
+
+    @keyframes burst {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+    }
+
+    .pixel-cloud {
+      position: absolute;
+      bottom: 30px;
+      width: 140px;
+      height: 56px;
+      background:
+        linear-gradient(#ffffff 0 0) 18px 14px / 22px 22px no-repeat,
+        linear-gradient(#ffffff 0 0) 34px 6px / 26px 26px no-repeat,
+        linear-gradient(#ffffff 0 0) 54px 14px / 22px 22px no-repeat,
+        linear-gradient(#ffffff 0 0) 70px 20px / 26px 20px no-repeat,
+        linear-gradient(#ffffff 0 0) 10px 24px / 100px 18px no-repeat;
+      opacity: 0.14;
+      filter: drop-shadow(4px 4px 0 rgba(0,0,0,0.1));
+      pointer-events: none;
+    }
+
+    .cloud1 { left: 6%; }
+    .cloud2 { right: 8%; bottom: 72px; transform: scale(0.9); }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 12, 38, 0.35);
+      z-index: 40;
+    }
+
+    .card {
+      width: min(90vw, 420px);
+      padding: 24px 22px;
+      background: rgba(25, 31, 84, 0.95);
+      border: 4px solid rgba(255,255,255,0.25);
+      box-shadow: 0 10px 0 rgba(0,0,0,0.24);
+      text-align: center;
+    }
+
+    .card h1 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 4vw, 34px);
+      color: var(--yellow);
+      text-shadow: 3px 3px 0 rgba(0,0,0,0.18);
+    }
+
+    .card p {
+      margin: 8px 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #eef1ff;
+    }
+
+    .btn {
+      margin-top: 16px;
+      padding: 12px 18px;
+      border: 0;
+      background: var(--mint);
+      color: #15233e;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.24);
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.24);
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div class="hud">
+      <div class="panel">
+        <div class="label">SCORE</div>
+        <div class="value" id="score">0</div>
+      </div>
+      <div class="panel">
+        <div class="label">TIME</div>
+        <div class="value" id="time">20</div>
+      </div>
+    </div>
+
+    <div id="wishText">Make a wish!</div>
+
+    <div class="pixel-cloud cloud1"></div>
+    <div class="pixel-cloud cloud2"></div>
+
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <h1>⭐ 별똥별 잡기</h1>
+        <p>20초 동안 떨어지는 별을 클릭하세요!</p>
+        <p>별을 잡을 때마다 소원이 반짝입니다.</p>
+        <button class="btn" id="startBtn">게임 시작</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <div class="card">
+        <h1>🌙 게임 종료</h1>
+        <p>최종 점수: <strong id="finalScore">0</strong></p>
+        <p>다시 도전해서 더 많은 별을 잡아보세요!</p>
+        <button class="btn" id="restartBtn">다시 하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const game = document.getElementById('game');
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const wishText = document.getElementById('wishText');
+    const startOverlay = document.getElementById('startOverlay');
+    const endOverlay = document.getElementById('endOverlay');
+    const finalScore = document.getElementById('finalScore');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let score = 0;
+    let timeLeft = 20;
+    let gameRunning = false;
+    let spawnInterval = null;
+    let timerInterval = null;
+
+    function updateHUD() {
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+    }
+
+    function showWishText() {
+      wishText.classList.remove('show');
+      void wishText.offsetWidth;
+      wishText.classList.add('show');
+    }
+
+    function createStar() {
+      if (!gameRunning) return;
+
+      const star = document.createElement('div');
+      star.className = 'star';
+
+      const shape = document.createElement('div');
+      shape.className = 'star-shape';
+      star.appendChild(shape);
+
+      const size = Math.random() * 14 + 24;
+      const startX = Math.random() * (window.innerWidth - 80) + 40;
+      const startY = -40 - Math.random() * 80;
+      const drift = (Math.random() - 0.5) * 140;
+      const duration = Math.random() * 2.2 + 2.4;
+      const rotate = Math.random() * 50 - 25;
+
+      star.style.width = `${size}px`;
+      star.style.height = `${size}px`;
+      star.style.left = `${startX}px`;
+      star.style.top = `${startY}px`;
+
+      game.appendChild(star);
+
+      const startTime = performance.now();
+
+      function animate(now) {
+        if (!star.isConnected) return;
+
+        const elapsed = (now - startTime) / 1000;
+        const progress = elapsed / duration;
+
+        if (progress >= 1 || !gameRunning) {
+          star.remove();
+          return;
+        }
+
+        const y = startY + (window.innerHeight + 120) * progress;
+        const x = startX + drift * progress;
+        star.style.left = `${x}px`;
+        star.style.top = `${y}px`;
+        star.style.transform = `translate(-50%, -50%) rotate(${rotate * progress}deg)`;
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+
+      star.addEventListener('click', () => {
+        if (!gameRunning) return;
+        score += 1;
+        updateHUD();
+        showWishText();
+        star.classList.add('hit');
+        setTimeout(() => star.remove(), 180);
+      }, { once: true });
+    }
+
+    function clearStars() {
+      document.querySelectorAll('.star').forEach(star => star.remove());
+    }
+
+    function startGame() {
+      score = 0;
+      timeLeft = 20;
+      gameRunning = true;
+      updateHUD();
+      clearStars();
+      startOverlay.classList.add('hidden');
+      endOverlay.classList.add('hidden');
+
+      spawnInterval = setInterval(() => {
+        const burst = Math.random() < 0.25 ? 2 : 1;
+        for (let i = 0; i < burst; i++) {
+          createStar();
+        }
+      }, 420);
+
+      timerInterval = setInterval(() => {
+        timeLeft -= 1;
+        updateHUD();
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      gameRunning = false;
+      clearInterval(spawnInterval);
+      clearInterval(timerInterval);
+      clearStars();
+      finalScore.textContent = score;
+      endOverlay.classList.remove('hidden');
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    updateHUD();
+  </script>
+</body>
+</html>
