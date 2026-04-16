@@ -2,24 +2,25 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>별똥별 잡기 게임</title>
   <style>
     :root {
-      --bg1: #0f1235;
-      --bg2: #1e215a;
-      --panel: rgba(255,255,255,0.12);
-      --panel-border: rgba(255,255,255,0.25);
+      --bg1: #101533;
+      --bg2: #232b69;
+      --panel: rgba(255,255,255,0.14);
+      --panel-border: rgba(255,255,255,0.28);
       --text: #ffffff;
       --yellow: #ffd95e;
-      --pink: #ff8dc7;
-      --mint: #8ff7d3;
-      --shadow: rgba(14, 16, 40, 0.28);
+      --pink: #ff9ccc;
+      --mint: #a2ffe2;
+      --shadow: rgba(0,0,0,0.22);
     }
 
     * {
       box-sizing: border-box;
       user-select: none;
+      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -34,29 +35,19 @@
       color: var(--text);
     }
 
-    body::before,
-    body::after {
+    body::before {
       content: "";
       position: fixed;
       inset: 0;
       pointer-events: none;
-    }
-
-    body::before {
       background-image:
-        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.9) 0 1px, transparent 2px),
-        radial-gradient(circle at 80% 15%, rgba(255,255,255,0.7) 0 1px, transparent 2px),
-        radial-gradient(circle at 25% 70%, rgba(255,255,255,0.75) 0 1px, transparent 2px),
-        radial-gradient(circle at 70% 60%, rgba(255,255,255,0.85) 0 1px, transparent 2px),
-        radial-gradient(circle at 45% 35%, rgba(255,255,255,0.65) 0 1px, transparent 2px);
+        radial-gradient(circle at 12% 18%, rgba(255,255,255,0.9) 0 1px, transparent 2px),
+        radial-gradient(circle at 74% 14%, rgba(255,255,255,0.7) 0 1px, transparent 2px),
+        radial-gradient(circle at 28% 72%, rgba(255,255,255,0.8) 0 1px, transparent 2px),
+        radial-gradient(circle at 80% 58%, rgba(255,255,255,0.8) 0 1px, transparent 2px),
+        radial-gradient(circle at 46% 34%, rgba(255,255,255,0.65) 0 1px, transparent 2px);
       background-size: 240px 240px;
-      opacity: 0.5;
-    }
-
-    body::after {
-      background:
-        linear-gradient(to top, rgba(255, 180, 220, 0.08), transparent 35%),
-        linear-gradient(to bottom, transparent 70%, rgba(255,255,255,0.05));
+      opacity: 0.55;
     }
 
     #game {
@@ -68,30 +59,25 @@
 
     .hud {
       position: absolute;
-      top: 18px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 12px;
-      z-index: 20;
-      flex-wrap: wrap;
-      justify-content: center;
+      gap: 10px;
+      z-index: 30;
     }
 
     .panel {
-      min-width: 120px;
+      min-width: 110px;
       padding: 10px 14px;
+      text-align: center;
       background: var(--panel);
       border: 3px solid var(--panel-border);
-      border-radius: 0;
       box-shadow: 0 6px 0 var(--shadow);
-      text-align: center;
-      backdrop-filter: blur(3px);
     }
 
     .label {
       font-size: 12px;
-      opacity: 0.9;
       letter-spacing: 1px;
       margin-bottom: 4px;
     }
@@ -100,57 +86,52 @@
       font-size: 22px;
       font-weight: bold;
       line-height: 1;
-      text-shadow: 2px 2px 0 rgba(0,0,0,0.18);
     }
 
     #wishText {
       position: absolute;
       left: 50%;
-      top: 22%;
-      transform: translate(-50%, -50%) scale(0.7);
-      font-size: clamp(18px, 3vw, 30px);
+      top: 24%;
+      transform: translateX(-50%);
+      font-size: clamp(18px, 4vw, 30px);
       font-weight: bold;
       color: var(--pink);
-      text-shadow:
-        3px 3px 0 rgba(0,0,0,0.22),
-        0 0 14px rgba(255, 141, 199, 0.45);
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.25);
       opacity: 0;
       pointer-events: none;
-      z-index: 30;
+      z-index: 40;
     }
 
     #wishText.show {
-      animation: popWish 0.9s ease-out forwards;
+      animation: wishPop 0.9s ease-out;
     }
 
-    @keyframes popWish {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
-      25% { opacity: 1; transform: translate(-50%, -58%) scale(1.05); }
-      100% { opacity: 0; transform: translate(-50%, -68%) scale(1); }
+    @keyframes wishPop {
+      0% { opacity: 0; transform: translateX(-50%) translateY(12px) scale(0.8); }
+      25% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.05); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-18px) scale(1); }
     }
 
     .star {
       position: absolute;
       width: 28px;
       height: 28px;
+      z-index: 20;
       cursor: pointer;
-      pointer-events: auto;
-      transform: translate(-50%, -50%) rotate(0deg);
-      filter: drop-shadow(0 0 8px rgba(255, 235, 140, 0.5));
-      animation: twinkle 0.45s steps(2) infinite alternate;
+      animation-name: fall;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+      filter: drop-shadow(0 0 8px rgba(255, 232, 130, 0.55));
     }
 
     .star::before {
       content: "";
       position: absolute;
-      left: -26px;
+      left: -24px;
       top: 12px;
-      width: 26px;
+      width: 24px;
       height: 4px;
       background: linear-gradient(to left, rgba(255,255,255,0.95), rgba(255,255,255,0));
-      box-shadow:
-        0 0 0 2px rgba(255,255,255,0.08),
-        0 0 10px rgba(255,255,255,0.2);
     }
 
     .star-shape {
@@ -163,28 +144,37 @@
         0% 36%, 39% 36%
       );
       box-shadow:
-        inset -4px -4px 0 rgba(255, 183, 59, 0.7),
-        inset 4px 4px 0 rgba(255, 247, 190, 0.85);
-      border: 2px solid rgba(255,255,255,0.25);
-    }
-
-    .hit {
-      animation: burst 0.25s steps(2) forwards;
+        inset -4px -4px 0 rgba(255, 186, 59, 0.75),
+        inset 4px 4px 0 rgba(255, 245, 190, 0.88);
+      animation: twinkle 0.45s steps(2) infinite alternate;
     }
 
     @keyframes twinkle {
-      from { transform: translate(-50%, -50%) scale(1); }
-      to { transform: translate(-50%, -50%) scale(1.08); }
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
     }
 
-    @keyframes burst {
-      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-      100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+    @keyframes fall {
+      from {
+        transform: translate(0, -60px) rotate(0deg);
+      }
+      to {
+        transform: translate(var(--drift), 110vh) rotate(var(--rotate));
+      }
+    }
+
+    .hit {
+      animation: popOut 0.18s steps(2) forwards !important;
+    }
+
+    @keyframes popOut {
+      from { transform: scale(1); opacity: 1; }
+      to { transform: scale(1.8); opacity: 0; }
     }
 
     .pixel-cloud {
       position: absolute;
-      bottom: 30px;
+      bottom: 28px;
       width: 140px;
       height: 56px;
       background:
@@ -193,13 +183,12 @@
         linear-gradient(#ffffff 0 0) 54px 14px / 22px 22px no-repeat,
         linear-gradient(#ffffff 0 0) 70px 20px / 26px 20px no-repeat,
         linear-gradient(#ffffff 0 0) 10px 24px / 100px 18px no-repeat;
-      opacity: 0.14;
-      filter: drop-shadow(4px 4px 0 rgba(0,0,0,0.1));
+      opacity: 0.13;
       pointer-events: none;
     }
 
     .cloud1 { left: 6%; }
-    .cloud2 { right: 8%; bottom: 72px; transform: scale(0.9); }
+    .cloud2 { right: 8%; bottom: 70px; transform: scale(0.92); }
 
     .overlay {
       position: absolute;
@@ -207,31 +196,29 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(9, 12, 38, 0.35);
-      z-index: 40;
+      background: rgba(9, 12, 38, 0.38);
+      z-index: 50;
     }
 
     .card {
-      width: min(90vw, 420px);
-      padding: 24px 22px;
-      background: rgba(25, 31, 84, 0.95);
+      width: min(90vw, 400px);
+      padding: 24px 20px;
+      text-align: center;
+      background: rgba(25, 31, 84, 0.96);
       border: 4px solid rgba(255,255,255,0.25);
       box-shadow: 0 10px 0 rgba(0,0,0,0.24);
-      text-align: center;
     }
 
     .card h1 {
       margin: 0 0 12px;
       font-size: clamp(24px, 4vw, 34px);
       color: var(--yellow);
-      text-shadow: 3px 3px 0 rgba(0,0,0,0.18);
     }
 
     .card p {
       margin: 8px 0;
       font-size: 14px;
       line-height: 1.6;
-      color: #eef1ff;
     }
 
     .btn {
@@ -239,7 +226,7 @@
       padding: 12px 18px;
       border: 0;
       background: var(--mint);
-      color: #15233e;
+      color: #13213f;
       font-family: inherit;
       font-size: 16px;
       font-weight: bold;
@@ -275,20 +262,11 @@
     <div class="pixel-cloud cloud1"></div>
     <div class="pixel-cloud cloud2"></div>
 
-    <div class="overlay" id="startOverlay">
-      <div class="card">
-        <h1>⭐ 별똥별 잡기</h1>
-        <p>20초 동안 떨어지는 별을 클릭하세요!</p>
-        <p>별을 잡을 때마다 소원이 반짝입니다.</p>
-        <button class="btn" id="startBtn">게임 시작</button>
-      </div>
-    </div>
-
     <div class="overlay hidden" id="endOverlay">
       <div class="card">
         <h1>🌙 게임 종료</h1>
         <p>최종 점수: <strong id="finalScore">0</strong></p>
-        <p>다시 도전해서 더 많은 별을 잡아보세요!</p>
+        <p>다시 시작해서 더 많은 별을 잡아보세요!</p>
         <button class="btn" id="restartBtn">다시 하기</button>
       </div>
     </div>
@@ -299,10 +277,8 @@
     const scoreEl = document.getElementById('score');
     const timeEl = document.getElementById('time');
     const wishText = document.getElementById('wishText');
-    const startOverlay = document.getElementById('startOverlay');
     const endOverlay = document.getElementById('endOverlay');
     const finalScore = document.getElementById('finalScore');
-    const startBtn = document.getElementById('startBtn');
     const restartBtn = document.getElementById('restartBtn');
 
     let score = 0;
@@ -322,92 +298,60 @@
       wishText.classList.add('show');
     }
 
-    function createStar() {
-      if (!gameRunning) return;
-
-      const star = document.createElement('div');
-      star.className = 'star';
-
-      const shape = document.createElement('div');
-      shape.className = 'star-shape';
-      star.appendChild(shape);
-
-      const size = Math.random() * 14 + 24;
-      const startX = Math.random() * (window.innerWidth - 80) + 40;
-      const startY = -40 - Math.random() * 80;
-      const drift = (Math.random() - 0.5) * 140;
-      const duration = Math.random() * 2.2 + 2.4;
-      const rotate = Math.random() * 50 - 25;
-
-      star.style.width = `${size}px`;
-      star.style.height = `${size}px`;
-      star.style.left = `${startX}px`;
-      star.style.top = `${startY}px`;
-
-      game.appendChild(star);
-
-      const startTime = performance.now();
-
-      function animate(now) {
-        if (!star.isConnected) return;
-
-        const elapsed = (now - startTime) / 1000;
-        const progress = elapsed / duration;
-
-        if (progress >= 1 || !gameRunning) {
-          star.remove();
-          return;
-        }
-
-        const y = startY + (window.innerHeight + 120) * progress;
-        const x = startX + drift * progress;
-        star.style.left = `${x}px`;
-        star.style.top = `${y}px`;
-        star.style.transform = `translate(-50%, -50%) rotate(${rotate * progress}deg)`;
-
-        requestAnimationFrame(animate);
-      }
-
-      requestAnimationFrame(animate);
-
-      star.addEventListener('click', () => {
-        if (!gameRunning) return;
-        score += 1;
-        updateHUD();
-        showWishText();
-        star.classList.add('hit');
-        setTimeout(() => star.remove(), 180);
-      }, { once: true });
-    }
-
     function clearStars() {
       document.querySelectorAll('.star').forEach(star => star.remove());
     }
 
-    function startGame() {
-      score = 0;
-      timeLeft = 20;
-      gameRunning = true;
-      updateHUD();
-      clearStars();
-      startOverlay.classList.add('hidden');
-      endOverlay.classList.add('hidden');
+    function removeStar(star) {
+      if (star && star.parentNode) {
+        star.parentNode.removeChild(star);
+      }
+    }
 
-      spawnInterval = setInterval(() => {
-        const burst = Math.random() < 0.25 ? 2 : 1;
-        for (let i = 0; i < burst; i++) {
-          createStar();
-        }
-      }, 420);
+    function createStar() {
+      if (!gameRunning) return;
 
-      timerInterval = setInterval(() => {
-        timeLeft -= 1;
+      const star = document.createElement('div');
+      const shape = document.createElement('div');
+      star.className = 'star';
+      shape.className = 'star-shape';
+      star.appendChild(shape);
+
+      const size = Math.floor(Math.random() * 14) + 24;
+      const left = Math.max(10, Math.floor(Math.random() * (window.innerWidth - 60)));
+      const duration = (Math.random() * 1.8 + 2.2).toFixed(2);
+      const drift = Math.floor((Math.random() - 0.5) * 160) + 'px';
+      const rotate = (Math.random() * 80 - 40).toFixed(0) + 'deg';
+
+      star.style.left = left + 'px';
+      star.style.top = '-20px';
+      star.style.width = size + 'px';
+      star.style.height = size + 'px';
+      star.style.setProperty('--drift', drift);
+      star.style.setProperty('--rotate', rotate);
+      star.style.animationDuration = duration + 's';
+
+      const hitStar = () => {
+        if (!gameRunning || star.dataset.hit === '1') return;
+        star.dataset.hit = '1';
+        score += 1;
         updateHUD();
+        showWishText();
+        star.classList.add('hit');
+        setTimeout(() => removeStar(star), 180);
+      };
 
-        if (timeLeft <= 0) {
-          endGame();
-        }
-      }, 1000);
+      star.addEventListener('click', hitStar);
+      star.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        hitStar();
+      }, { passive: false });
+
+      star.addEventListener('animationend', function () {
+        removeStar(star);
+      });
+
+      game.appendChild(star);
     }
 
     function endGame() {
@@ -419,10 +363,43 @@
       endOverlay.classList.remove('hidden');
     }
 
-    startBtn.addEventListener('click', startGame);
+    function startGame() {
+      clearInterval(spawnInterval);
+      clearInterval(timerInterval);
+      clearStars();
+
+      score = 0;
+      timeLeft = 20;
+      gameRunning = true;
+      endOverlay.classList.add('hidden');
+      updateHUD();
+
+      for (let i = 0; i < 3; i += 1) {
+        setTimeout(createStar, i * 180);
+      }
+
+      spawnInterval = setInterval(function () {
+        createStar();
+        if (Math.random() < 0.3) {
+          setTimeout(createStar, 150);
+        }
+      }, 500);
+
+      timerInterval = setInterval(function () {
+        timeLeft -= 1;
+        updateHUD();
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
     restartBtn.addEventListener('click', startGame);
+    window.addEventListener('resize', updateHUD);
 
     updateHUD();
+    window.addEventListener('load', startGame);
+    setTimeout(startGame, 200);
   </script>
 </body>
 </html>
